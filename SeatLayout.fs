@@ -67,7 +67,7 @@ let reserveSeat (seats: Seat[,]) row col =
 
 // Display all seats in the console
 let displaySeats (seats: Seat[,]) =
-    printfn "\n========== CINEMA SEATS =========="
+    printfn "\n ========== CINEMA SEATS =========="
     printfn "             SCREEN"
     printfn "----------------------------------"
 
@@ -85,5 +85,5 @@ let displaySeats (seats: Seat[,]) =
 
         printfn ""
 
-    printfn "----------------------------------"
+    printfn "-----------------------------------"
     printfn "A = Available | R = Reserved"
