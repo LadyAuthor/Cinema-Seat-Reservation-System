@@ -43,3 +43,21 @@ let createTicket
         Status = Confirmed
         BookingTime = DateTime.Now
     }
+    
+let bookingStatusToString (status: BookingStatus) : string =
+    match status with
+    | Confirmed -> "Confirmed"
+    | Cancelled -> "Cancelled"
+    | Expired -> "Expired"
+
+let displayTicket (ticket: Ticket) : unit =
+    printfn "\n========== CINEMA TICKET =========="
+    printfn "Booking ID: %s" ticket.BookingId
+    printfn "Ticket ID: %s" ticket.TicketId
+    printfn "Customer Name: %s" ticket.CustomerName
+    printfn "Seat: %s" ticket.SeatCode
+    printfn "Show Date: %s" (ticket.ShowDate.ToString("dd MMM yyyy"))
+    printfn "Showtime: %s" ticket.Showtime
+    printfn "Status: %s" (bookingStatusToString ticket.Status)
+    printfn "Booking Time: %s" (ticket.BookingTime.ToString("yyyy-MM-dd HH:mm:ss"))
+    printfn "==================================="
