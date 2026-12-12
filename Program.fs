@@ -3,12 +3,9 @@ open System.Drawing
 open System.Drawing.Drawing2D
 open System.Windows.Forms
 open SeatLayout
-<<<<<<< HEAD
-=======
 open Booking
 open QuestPDF.Fluent
 open QuestPDF.Helpers
->>>>>>> Rawan
 
 [<EntryPoint>]
 [<System.STAThreadAttribute>]
@@ -16,11 +13,8 @@ let main argv =
 
     Application.EnableVisualStyles()
 
-<<<<<<< HEAD
-=======
     QuestPDF.Settings.License <- QuestPDF.Infrastructure.LicenseType.Community
 
->>>>>>> Rawan
     let seats = createSeats ()
 
     let mutable selectedSeats: Set<int * int> = Set.empty
@@ -384,8 +378,6 @@ let main argv =
     )
 
     // ==========================================
-<<<<<<< HEAD
-=======
     // DOWNLOAD TICKETS AS ONE PDF FILE
     // ==========================================
 
@@ -859,7 +851,6 @@ let main argv =
                 ) |> ignore
 
     // ==========================================
->>>>>>> Rawan
     // FOOTER
     // ==========================================
 
@@ -894,11 +885,6 @@ let main argv =
     selectedLabel.AutoSize <- true
     selectedLabel.Margin <- Padding(10, 8, 20, 5)
 
-<<<<<<< HEAD
-    footer.Controls.Add(availableLabel)
-    footer.Controls.Add(reservedLabel)
-    footer.Controls.Add(selectedLabel)
-=======
     // Confirm booking button
     let bookingButton = new Button()
     bookingButton.Text <- "Confirm Booking"
@@ -930,7 +916,6 @@ let main argv =
     footer.Controls.Add(reservedLabel)
     footer.Controls.Add(selectedLabel)
     footer.Controls.Add(bookingButton)
->>>>>>> Rawan
 
     // ==========================================
     // ADD CONTROLS TO MAIN WINDOW
@@ -946,7 +931,3 @@ let main argv =
     Application.Run(form)
 
     0
-<<<<<<< HEAD
-
-=======
->>>>>>> Rawan
