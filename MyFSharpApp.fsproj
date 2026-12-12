@@ -15,4 +15,17 @@
     </None>
   </ItemGroup>
 
+<<<<<<< HEAD
+=======
+  <ItemGroup>
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
+  </ItemGroup>
+
+  <ItemGroup> 
+    <Compile Include="SeatLayout.fs" />
+    <Compile Include="Booking.fs" />
+    <Compile Include="Program.fs" />
+  </ItemGroup>
+
+>>>>>>> Rawan
 </Project>

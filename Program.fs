@@ -3,6 +3,12 @@ open System.Drawing
 open System.Drawing.Drawing2D
 open System.Windows.Forms
 open SeatLayout
+<<<<<<< HEAD
+=======
+open Booking
+open QuestPDF.Fluent
+open QuestPDF.Helpers
+>>>>>>> Rawan
 
 [<EntryPoint>]
 [<System.STAThreadAttribute>]
@@ -10,6 +16,11 @@ let main argv =
 
     Application.EnableVisualStyles()
 
+<<<<<<< HEAD
+=======
+    QuestPDF.Settings.License <- QuestPDF.Infrastructure.LicenseType.Community
+
+>>>>>>> Rawan
     let seats = createSeats ()
 
     let mutable selectedSeats: Set<int * int> = Set.empty
@@ -373,6 +384,482 @@ let main argv =
     )
 
     // ==========================================
+<<<<<<< HEAD
+=======
+    // DOWNLOAD TICKETS AS ONE PDF FILE
+    // ==========================================
+
+    let downloadTicketsPdf
+        (bookingId: string)
+        (customerName: string)
+        (showDate: DateTime)
+        (showtime: string)
+        (tickets: Ticket.Ticket list)
+        (owner: Form) =
+
+        use saveDialog = new SaveFileDialog()
+        saveDialog.Title <- "Save Cinema Tickets"
+        saveDialog.Filter <- "PDF Files (*.pdf)|*.pdf"
+        saveDialog.DefaultExt <- "pdf"
+        saveDialog.AddExtension <- true
+        saveDialog.FileName <- sprintf "Cinema_Tickets_%s.pdf" bookingId
+
+        if saveDialog.ShowDialog(owner) = DialogResult.OK then
+            try
+                Document.Create(fun document ->
+                    for ticket in tickets do
+                        document.Page(fun page ->
+                            page.Size(PageSizes.A4) |> ignore
+                            page.Margin(45f) |> ignore
+
+                            page.Content().Column(fun column ->
+                                column.Spacing(15f) |> ignore
+
+                                column.Item().Text("CINEMA RESERVATION")
+                                    .FontSize(26f).Bold().FontColor(Colors.Green.Darken2) |> ignore
+
+                                column.Item().Text("YOUR CINEMA TICKET")
+                                    .FontSize(18f).Bold() |> ignore
+
+                                column.Item().Text(sprintf "BOOKING ID: %s" bookingId)
+                                    .FontSize(19f).Bold().FontColor(Colors.Green.Darken2) |> ignore
+
+                                column.Item().Text(sprintf "TICKET ID: %s" ticket.TicketId)
+                                    .FontSize(14f) |> ignore
+
+                                column.Item().Text(sprintf "CUSTOMER NAME: %s" customerName)
+                                    .FontSize(14f) |> ignore
+
+                                column.Item().Text(sprintf "SEAT: %s" ticket.SeatCode)
+                                    .FontSize(16f).Bold() |> ignore
+
+                                column.Item().Text(sprintf "SHOW DATE: %s" (showDate.ToString("dd MMM yyyy")))
+                                    .FontSize(14f) |> ignore
+
+                                column.Item().Text(sprintf "SHOWTIME: %s" showtime)
+                                    .FontSize(14f) |> ignore
+
+                                column.Item().Text("STATUS: CONFIRMED")
+                                    .FontSize(14f).Bold().FontColor(Colors.Green.Darken2) |> ignore
+
+                                column.Item().PaddingTop(25f)
+                                    .Text("Please keep this ticket and present it at the cinema.")
+                                    .FontSize(11f).FontColor(Colors.Grey.Darken2) |> ignore
+                            ) |> ignore
+
+                            page.Footer().AlignCenter()
+                                .Text("Cinema Reservation System") |> ignore
+                        ) |> ignore
+                ).GeneratePdf(saveDialog.FileName)
+
+                MessageBox.Show(
+                    "Your tickets have been downloaded successfully!",
+                    "Download Complete",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information
+                ) |> ignore
+            with ex ->
+                MessageBox.Show(
+                    "Could not generate PDF: " + ex.Message,
+                    "PDF Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                ) |> ignore
+
+    // ==========================================
+    // BOOKING CONFIRMATION WINDOW
+    // ==========================================
+
+    let showBookingConfirmation
+        (bookingId: string)
+        (customerName: string)
+        (showDate: DateTime)
+        (showtime: string)
+        (tickets: Ticket.Ticket list) =
+
+        let confirmationForm = new Form()
+        confirmationForm.Text <- "Booking Confirmation"
+        confirmationForm.Size <- Size(680, 720)
+        confirmationForm.MinimumSize <- Size(600, 620)
+        confirmationForm.StartPosition <- FormStartPosition.CenterParent
+        confirmationForm.FormBorderStyle <- FormBorderStyle.FixedDialog
+        confirmationForm.MaximizeBox <- false
+        confirmationForm.MinimizeBox <- false
+        confirmationForm.BackColor <- backgroundColor
+        confirmationForm.ForeColor <- whiteColor
+        confirmationForm.Font <- new Font("Segoe UI", 10.0f)
+
+        let container = new Panel()
+        container.Dock <- DockStyle.Fill
+        container.AutoScroll <- true
+        container.BackColor <- backgroundColor
+
+        let contentPanel = new Panel()
+        contentPanel.Location <- Point(0, 0)
+        contentPanel.Size <- Size(640, 730)
+        contentPanel.BackColor <- backgroundColor
+
+        container.Controls.Add(contentPanel)
+
+        // Success icon
+        let successIcon = new Label()
+        successIcon.Text <- "✓"
+        successIcon.Size <- Size(76, 76)
+        successIcon.Location <- Point(270, 20)
+        successIcon.TextAlign <- ContentAlignment.MiddleCenter
+        successIcon.Font <- new Font("Segoe UI", 38.0f, FontStyle.Bold)
+        successIcon.ForeColor <- Color.White
+        successIcon.BackColor <- greenColor
+
+        // Success title
+        let successTitle = new Label()
+        successTitle.Text <- "BOOKING CONFIRMED!"
+        successTitle.Location <- Point(40, 110)
+        successTitle.Size <- Size(570, 42)
+        successTitle.TextAlign <- ContentAlignment.MiddleCenter
+        successTitle.Font <- new Font("Segoe UI", 22.0f, FontStyle.Bold)
+        successTitle.ForeColor <- greenColor
+
+        let successSubtitle = new Label()
+        successSubtitle.Text <- "Your seats have been successfully reserved."
+        successSubtitle.Location <- Point(40, 152)
+        successSubtitle.Size <- Size(570, 28)
+        successSubtitle.TextAlign <- ContentAlignment.MiddleCenter
+        successSubtitle.Font <- new Font("Segoe UI", 10.5f)
+        successSubtitle.ForeColor <- mutedColor
+
+        // Booking ID panel
+        let bookingPanel = new Panel()
+        bookingPanel.Location <- Point(35, 195)
+        bookingPanel.Size <- Size(580, 85)
+        bookingPanel.BackColor <- panelColor
+
+        let bookingCaption = new Label()
+        bookingCaption.Text <- "BOOKING REFERENCE"
+        bookingCaption.Location <- Point(20, 12)
+        bookingCaption.Size <- Size(540, 22)
+        bookingCaption.Font <- new Font("Segoe UI", 9.0f, FontStyle.Bold)
+        bookingCaption.ForeColor <- mutedColor
+
+        let bookingValue = new Label()
+        bookingValue.Text <- bookingId
+        bookingValue.Location <- Point(20, 36)
+        bookingValue.Size <- Size(540, 35)
+        bookingValue.Font <- new Font("Segoe UI", 19.0f, FontStyle.Bold)
+        bookingValue.ForeColor <- whiteColor
+
+        bookingPanel.Controls.Add(bookingCaption)
+        bookingPanel.Controls.Add(bookingValue)
+
+        // Details heading
+        let detailsHeading = new Label()
+        detailsHeading.Text <- "BOOKING DETAILS"
+        detailsHeading.Location <- Point(40, 300)
+        detailsHeading.Size <- Size(560, 28)
+        detailsHeading.Font <- new Font("Segoe UI", 12.0f, FontStyle.Bold)
+        detailsHeading.ForeColor <- whiteColor
+
+        // Customer card
+        let customerPanel = new Panel()
+        customerPanel.Location <- Point(35, 335)
+        customerPanel.Size <- Size(280, 90)
+        customerPanel.BackColor <- panelColor
+
+        let customerCaption = new Label()
+        customerCaption.Text <- "CUSTOMER NAME"
+        customerCaption.Location <- Point(15, 12)
+        customerCaption.Size <- Size(250, 22)
+        customerCaption.Font <- new Font("Segoe UI", 8.5f, FontStyle.Bold)
+        customerCaption.ForeColor <- mutedColor
+
+        let customerValue = new Label()
+        customerValue.Text <- customerName
+        customerValue.Location <- Point(15, 39)
+        customerValue.Size <- Size(250, 35)
+        customerValue.Font <- new Font("Segoe UI", 12.0f, FontStyle.Bold)
+        customerValue.ForeColor <- whiteColor
+
+        customerPanel.Controls.Add(customerCaption)
+        customerPanel.Controls.Add(customerValue)
+
+        // Date and time card
+        let timePanel = new Panel()
+        timePanel.Location <- Point(330, 335)
+        timePanel.Size <- Size(285, 90)
+        timePanel.BackColor <- panelColor
+
+        let timeCaption = new Label()
+        timeCaption.Text <- "SHOW DATE & TIME"
+        timeCaption.Location <- Point(15, 12)
+        timeCaption.Size <- Size(250, 22)
+        timeCaption.Font <- new Font("Segoe UI", 8.5f, FontStyle.Bold)
+        timeCaption.ForeColor <- mutedColor
+
+        let timeValue = new Label()
+        timeValue.Text <- showDate.ToString("dd MMM yyyy") + " | " + showtime
+        timeValue.Location <- Point(15, 39)
+        timeValue.Size <- Size(250, 35)
+        timeValue.Font <- new Font("Segoe UI", 11.0f, FontStyle.Bold)
+        timeValue.ForeColor <- greenColor
+
+        timePanel.Controls.Add(timeCaption)
+        timePanel.Controls.Add(timeValue)
+
+        // Reserved seats card
+        let seatsPanel = new Panel()
+        seatsPanel.Location <- Point(35, 440)
+        seatsPanel.Size <- Size(580, 85)
+        seatsPanel.BackColor <- panelColor
+
+        let seatsCaption = new Label()
+        seatsCaption.Text <- "RESERVED SEATS"
+        seatsCaption.Location <- Point(18, 10)
+        seatsCaption.Size <- Size(540, 22)
+        seatsCaption.Font <- new Font("Segoe UI", 9.0f, FontStyle.Bold)
+        seatsCaption.ForeColor <- mutedColor
+
+        let seatCodes =
+            tickets
+            |> List.map (fun ticket -> ticket.SeatCode)
+            |> String.concat "     "
+
+        let seatsValue = new Label()
+        seatsValue.Text <- seatCodes
+        seatsValue.Location <- Point(18, 35)
+        seatsValue.Size <- Size(540, 35)
+        seatsValue.Font <- new Font("Segoe UI", 17.0f, FontStyle.Bold)
+        seatsValue.ForeColor <- greenColor
+
+        seatsPanel.Controls.Add(seatsCaption)
+        seatsPanel.Controls.Add(seatsValue)
+
+        // Ticket heading
+        let ticketHeading = new Label()
+        ticketHeading.Text <- sprintf "TICKET DETAILS (%d tickets)" tickets.Length
+        ticketHeading.Location <- Point(40, 540)
+        ticketHeading.Size <- Size(560, 28)
+        ticketHeading.Font <- new Font("Segoe UI", 12.0f, FontStyle.Bold)
+        ticketHeading.ForeColor <- whiteColor
+
+        // Ticket list
+        let ticketList = new FlowLayoutPanel()
+        ticketList.Location <- Point(35, 575)
+        ticketList.Size <- Size(580, 75)
+        ticketList.AutoScroll <- true
+        ticketList.FlowDirection <- FlowDirection.TopDown
+        ticketList.WrapContents <- false
+        ticketList.BackColor <- panelColor
+        ticketList.Padding <- Padding(10)
+
+        for ticket in tickets do
+
+            let ticketCard = new Panel()
+            ticketCard.Size <- Size(530, 48)
+            ticketCard.BackColor <- Color.FromArgb(39, 52, 72)
+            ticketCard.Margin <- Padding(3)
+
+            let ticketIdLabel = new Label()
+            ticketIdLabel.Text <- ticket.TicketId
+            ticketIdLabel.Location <- Point(12, 10)
+            ticketIdLabel.Size <- Size(310, 28)
+            ticketIdLabel.Font <- new Font("Segoe UI", 10.0f, FontStyle.Bold)
+            ticketIdLabel.ForeColor <- whiteColor
+
+            let ticketSeatLabel = new Label()
+            ticketSeatLabel.Text <- "Seat: " + ticket.SeatCode
+            ticketSeatLabel.Location <- Point(350, 10)
+            ticketSeatLabel.Size <- Size(150, 28)
+            ticketSeatLabel.Font <- new Font("Segoe UI", 10.0f, FontStyle.Bold)
+            ticketSeatLabel.ForeColor <- greenColor
+
+            ticketCard.Controls.Add(ticketIdLabel)
+            ticketCard.Controls.Add(ticketSeatLabel)
+
+            ticketList.Controls.Add(ticketCard)
+
+        // Download all tickets in one PDF file
+        let downloadButton = new Button()
+        downloadButton.Text <- "DOWNLOAD TICKETS"
+        downloadButton.Size <- Size(220, 45)
+        downloadButton.Location <- Point(70, 655)
+        downloadButton.BackColor <- Color.FromArgb(37, 99, 235)
+        downloadButton.ForeColor <- Color.White
+        downloadButton.Font <- new Font("Segoe UI", 10.0f, FontStyle.Bold)
+        downloadButton.FlatStyle <- FlatStyle.Flat
+        downloadButton.FlatAppearance.BorderSize <- 0
+        downloadButton.Cursor <- Cursors.Hand
+
+        downloadButton.Click.Add(fun _ ->
+            downloadTicketsPdf bookingId customerName showDate showtime tickets confirmationForm
+        )
+
+        // Done button
+        let closeButton = new Button()
+        closeButton.Text <- "DONE"
+        closeButton.Size <- Size(160, 45)
+        closeButton.Location <- Point(390, 655)
+        closeButton.BackColor <- greenColor
+        closeButton.ForeColor <- Color.White
+        closeButton.Font <- new Font("Segoe UI", 11.0f, FontStyle.Bold)
+        closeButton.FlatStyle <- FlatStyle.Flat
+        closeButton.FlatAppearance.BorderSize <- 0
+        closeButton.Cursor <- Cursors.Hand
+
+        closeButton.Click.Add(fun _ ->
+            confirmationForm.Close()
+        )
+
+        confirmationForm.AcceptButton <- closeButton
+
+        contentPanel.Controls.Add(successIcon)
+        contentPanel.Controls.Add(successTitle)
+        contentPanel.Controls.Add(successSubtitle)
+        contentPanel.Controls.Add(bookingPanel)
+        contentPanel.Controls.Add(detailsHeading)
+        contentPanel.Controls.Add(customerPanel)
+        contentPanel.Controls.Add(timePanel)
+        contentPanel.Controls.Add(seatsPanel)
+        contentPanel.Controls.Add(ticketHeading)
+        contentPanel.Controls.Add(ticketList)
+        contentPanel.Controls.Add(downloadButton)
+        contentPanel.Controls.Add(closeButton)
+
+        confirmationForm.Controls.Add(container)
+
+        confirmationForm.ShowDialog(form) |> ignore
+
+    // ==========================================
+    // BOOKING DIALOG
+    // ==========================================
+
+    let showBookingDialog () =
+
+        let dialog = new Form()
+        dialog.Text <- "Confirm Booking"
+        dialog.Size <- Size(430, 300)
+        dialog.StartPosition <- FormStartPosition.CenterParent
+        dialog.FormBorderStyle <- FormBorderStyle.FixedDialog
+        dialog.MaximizeBox <- false
+        dialog.MinimizeBox <- false
+        dialog.BackColor <- panelColor
+        dialog.ForeColor <- whiteColor
+        dialog.Font <- new Font("Segoe UI", 10.0f)
+
+        let nameLabel = new Label()
+        nameLabel.Text <- "Customer Name"
+        nameLabel.Location <- Point(30, 25)
+        nameLabel.AutoSize <- true
+        nameLabel.ForeColor <- whiteColor
+
+        let nameBox = new TextBox()
+        nameBox.Location <- Point(30, 55)
+        nameBox.Size <- Size(350, 30)
+        nameBox.Font <- new Font("Segoe UI", 11.0f)
+
+        let timeLabel = new Label()
+        timeLabel.Text <- "Selected Show Date & Showtime"
+        timeLabel.Location <- Point(30, 110)
+        timeLabel.AutoSize <- true
+        timeLabel.ForeColor <- whiteColor
+
+        let timeValue = new Label()
+        timeValue.Text <-
+            selectedShowDate.ToString("dd MMM yyyy") + " | " + selectedShowtime
+
+        timeValue.Location <- Point(30, 140)
+        timeValue.Size <- Size(350, 30)
+        timeValue.Font <- new Font("Segoe UI", 12.0f, FontStyle.Bold)
+        timeValue.ForeColor <- Color.FromArgb(74, 222, 128)
+
+        let confirmButton = new Button()
+        confirmButton.Text <- "Confirm"
+        confirmButton.Location <- Point(190, 200)
+        confirmButton.Size <- Size(90, 38)
+        confirmButton.BackColor <- greenColor
+        confirmButton.ForeColor <- Color.White
+        confirmButton.FlatStyle <- FlatStyle.Flat
+        confirmButton.FlatAppearance.BorderSize <- 0
+
+        let cancelButton = new Button()
+        cancelButton.Text <- "Cancel"
+        cancelButton.Location <- Point(290, 200)
+        cancelButton.Size <- Size(90, 38)
+        cancelButton.BackColor <- Color.FromArgb(71, 85, 105)
+        cancelButton.ForeColor <- Color.White
+        cancelButton.FlatStyle <- FlatStyle.Flat
+        cancelButton.FlatAppearance.BorderSize <- 0
+
+        confirmButton.Click.Add(fun _ ->
+
+            if String.IsNullOrWhiteSpace(nameBox.Text) then
+
+                MessageBox.Show(
+                    "Please enter the customer name.",
+                    "Missing Information",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                ) |> ignore
+
+            else
+                dialog.DialogResult <- DialogResult.OK
+                dialog.Close()
+        )
+
+        cancelButton.Click.Add(fun _ ->
+            dialog.DialogResult <- DialogResult.Cancel
+            dialog.Close()
+        )
+
+        dialog.AcceptButton <- confirmButton
+        dialog.CancelButton <- cancelButton
+
+        dialog.Controls.Add(nameLabel)
+        dialog.Controls.Add(nameBox)
+        dialog.Controls.Add(timeLabel)
+        dialog.Controls.Add(timeValue)
+        dialog.Controls.Add(confirmButton)
+        dialog.Controls.Add(cancelButton)
+
+        if dialog.ShowDialog(form) = DialogResult.OK then
+
+            let customerName = nameBox.Text.Trim()
+            let showDate = selectedShowDate.Date
+            let showtime = selectedShowtime
+
+            let chosenSeats =
+                selectedSeats
+                |> Set.toList
+                |> List.sort
+
+            match bookSeats seats chosenSeats showDate showtime customerName with
+
+            | Some (tickets: Ticket.Ticket list) ->
+
+                let bookingId: string = tickets.Head.BookingId
+
+                selectedSeats <- Set.empty
+
+                refreshReservedSeatCodes ()
+                refreshSeatDisplay ()
+
+                showBookingConfirmation
+                    bookingId
+                    customerName
+                    showDate
+                    showtime
+                    tickets
+
+            | None ->
+
+                MessageBox.Show(
+                    "Booking failed. Please try again.",
+                    "Booking Error",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                ) |> ignore
+
+    // ==========================================
+>>>>>>> Rawan
     // FOOTER
     // ==========================================
 
@@ -407,9 +894,43 @@ let main argv =
     selectedLabel.AutoSize <- true
     selectedLabel.Margin <- Padding(10, 8, 20, 5)
 
+<<<<<<< HEAD
     footer.Controls.Add(availableLabel)
     footer.Controls.Add(reservedLabel)
     footer.Controls.Add(selectedLabel)
+=======
+    // Confirm booking button
+    let bookingButton = new Button()
+    bookingButton.Text <- "Confirm Booking"
+    bookingButton.Size <- Size(170, 42)
+    bookingButton.BackColor <- greenColor
+    bookingButton.ForeColor <- Color.White
+    bookingButton.Font <- new Font("Segoe UI", 10.0f, FontStyle.Bold)
+    bookingButton.FlatStyle <- FlatStyle.Flat
+    bookingButton.FlatAppearance.BorderSize <- 0
+    bookingButton.Cursor <- Cursors.Hand
+    bookingButton.Margin <- Padding(15, 0, 5, 0)
+
+    bookingButton.Click.Add(fun _ ->
+
+        if Set.isEmpty selectedSeats then
+
+            MessageBox.Show(
+                "Please select at least one seat first.",
+                "No Seats Selected",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning
+            ) |> ignore
+
+        else
+            showBookingDialog ()
+    )
+
+    footer.Controls.Add(availableLabel)
+    footer.Controls.Add(reservedLabel)
+    footer.Controls.Add(selectedLabel)
+    footer.Controls.Add(bookingButton)
+>>>>>>> Rawan
 
     // ==========================================
     // ADD CONTROLS TO MAIN WINDOW
@@ -425,4 +946,7 @@ let main argv =
     Application.Run(form)
 
     0
+<<<<<<< HEAD
 
+=======
+>>>>>>> Rawan
