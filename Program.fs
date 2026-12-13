@@ -1,4 +1,5 @@
-﻿open System
+﻿
+open System
 open System.Drawing
 open System.Drawing.Drawing2D
 open System.Windows.Forms
@@ -16,6 +17,9 @@ let main argv =
     QuestPDF.Settings.License <- QuestPDF.Infrastructure.LicenseType.Community
 
     let seats = createSeats ()
+
+    // Expire old bookings when the application starts
+    expirePastBookings () |> ignore
 
     let mutable selectedSeats: Set<int * int> = Set.empty
 
@@ -80,6 +84,18 @@ let main argv =
     form.ForeColor <- whiteColor
     form.Font <- new Font("Segoe UI", 10.0f)
     form.AutoScaleMode <- AutoScaleMode.Font
+
+    // Automatically check expired bookings every minute
+    let expiryTimer = new System.Windows.Forms.Timer()
+    expiryTimer.Interval <- 60000
+
+    expiryTimer.Tick.Add(fun _ ->
+        expirePastBookings () |> ignore
+        refreshReservedSeatCodes ()
+        refreshSeatDisplay ()
+    )
+
+    expiryTimer.Start()
 
     // Main layout
     let mainLayout = new TableLayoutPanel()
@@ -851,6 +867,122 @@ let main argv =
                 ) |> ignore
 
     // ==========================================
+    // CANCEL BOOKING DIALOG
+    // ==========================================
+
+    let showCancelBookingDialog () =
+
+        let dialog = new Form()
+        dialog.Text <- "Cancel Booking"
+        dialog.Size <- Size(430, 250)
+        dialog.StartPosition <- FormStartPosition.CenterParent
+        dialog.FormBorderStyle <- FormBorderStyle.FixedDialog
+        dialog.MaximizeBox <- false
+        dialog.MinimizeBox <- false
+        dialog.BackColor <- panelColor
+        dialog.ForeColor <- whiteColor
+        dialog.Font <- new Font("Segoe UI", 10.0f)
+
+        let heading = new Label()
+        heading.Text <- "Enter your Booking ID"
+        heading.Location <- Point(30, 25)
+        heading.Size <- Size(350, 30)
+        heading.ForeColor <- whiteColor
+        heading.Font <- new Font("Segoe UI", 11.0f, FontStyle.Bold)
+
+        let bookingIdBox = new TextBox()
+        bookingIdBox.Location <- Point(30, 65)
+        bookingIdBox.Size <- Size(350, 32)
+        bookingIdBox.Font <- new Font("Segoe UI", 11.0f)
+
+        let warningLabel = new Label()
+        warningLabel.Text <- "Cancellation is allowed before the show starts only."
+        warningLabel.Location <- Point(30, 105)
+        warningLabel.Size <- Size(350, 35)
+        warningLabel.ForeColor <- Color.FromArgb(248, 191, 100)
+        warningLabel.Font <- new Font("Segoe UI", 8.5f)
+
+        let cancelButton = new Button()
+        cancelButton.Text <- "Cancel Booking"
+        cancelButton.Location <- Point(190, 155)
+        cancelButton.Size <- Size(190, 40)
+        cancelButton.BackColor <- Color.FromArgb(220, 38, 38)
+        cancelButton.ForeColor <- Color.White
+        cancelButton.FlatStyle <- FlatStyle.Flat
+        cancelButton.FlatAppearance.BorderSize <- 0
+
+        let closeButton = new Button()
+        closeButton.Text <- "Close"
+        closeButton.Location <- Point(80, 155)
+        closeButton.Size <- Size(95, 40)
+        closeButton.BackColor <- Color.FromArgb(71, 85, 105)
+        closeButton.ForeColor <- Color.White
+        closeButton.FlatStyle <- FlatStyle.Flat
+        closeButton.FlatAppearance.BorderSize <- 0
+
+        cancelButton.Click.Add(fun _ ->
+
+            if String.IsNullOrWhiteSpace(bookingIdBox.Text) then
+
+                MessageBox.Show(
+                    "Please enter your Booking ID.",
+                    "Missing Information",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                ) |> ignore
+
+            else
+
+                let answer =
+                    MessageBox.Show(
+                        "Are you sure you want to cancel this booking?",
+                        "Confirm Cancellation",
+                        MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Question
+                    )
+
+                if answer = DialogResult.Yes then
+
+                    match cancelBooking bookingIdBox.Text with
+
+                    | Ok count ->
+
+                        MessageBox.Show(
+                            sprintf "Booking cancelled successfully.\n%d ticket(s) cancelled." count,
+                            "Cancellation Successful",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information
+                        ) |> ignore
+
+                        refreshReservedSeatCodes ()
+                        selectedSeats <- Set.empty
+                        refreshSeatDisplay ()
+
+                        dialog.Close()
+
+                    | Error message ->
+
+                        MessageBox.Show(
+                            message,
+                            "Cancellation Failed",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning
+                        ) |> ignore
+        )
+
+        closeButton.Click.Add(fun _ ->
+            dialog.Close()
+        )
+
+        dialog.Controls.Add(heading)
+        dialog.Controls.Add(bookingIdBox)
+        dialog.Controls.Add(warningLabel)
+        dialog.Controls.Add(cancelButton)
+        dialog.Controls.Add(closeButton)
+
+        dialog.ShowDialog(form) |> ignore
+
+    // ==========================================
     // FOOTER
     // ==========================================
 
@@ -912,10 +1044,27 @@ let main argv =
             showBookingDialog ()
     )
 
+    // Cancel booking button
+    let cancelBookingButton = new Button()
+    cancelBookingButton.Text <- "Cancel Booking"
+    cancelBookingButton.Size <- Size(150, 42)
+    cancelBookingButton.BackColor <- Color.FromArgb(220, 38, 38)
+    cancelBookingButton.ForeColor <- Color.White
+    cancelBookingButton.Font <- new Font("Segoe UI", 10.0f, FontStyle.Bold)
+    cancelBookingButton.FlatStyle <- FlatStyle.Flat
+    cancelBookingButton.FlatAppearance.BorderSize <- 0
+    cancelBookingButton.Cursor <- Cursors.Hand
+    cancelBookingButton.Margin <- Padding(8, 0, 5, 0)
+
+    cancelBookingButton.Click.Add(fun _ ->
+        showCancelBookingDialog ()
+    )
+
     footer.Controls.Add(availableLabel)
     footer.Controls.Add(reservedLabel)
     footer.Controls.Add(selectedLabel)
     footer.Controls.Add(bookingButton)
+    footer.Controls.Add(cancelBookingButton)
 
     // ==========================================
     // ADD CONTROLS TO MAIN WINDOW
@@ -927,6 +1076,12 @@ let main argv =
     mainLayout.Controls.Add(footer, 0, 3)
 
     form.Controls.Add(mainLayout)
+
+    // Stop timer when the application closes
+    form.FormClosed.Add(fun _ ->
+        expiryTimer.Stop()
+        expiryTimer.Dispose()
+    )
 
     Application.Run(form)
 
