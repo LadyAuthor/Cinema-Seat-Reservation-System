@@ -1,31 +1,23 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+﻿
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
-    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="Program.fs" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Update="data\**">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
-  </ItemGroup>
-
-<<<<<<< HEAD
-=======
-  <ItemGroup>
-    <PackageReference Include="QuestPDF" Version="2026.9.2" />
-  </ItemGroup>
-
-  <ItemGroup> 
     <Compile Include="SeatLayout.fs" />
+    <Compile Include="Ticket.fs" />
+    <Compile Include="FileManager.fs" />
     <Compile Include="Booking.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 
->>>>>>> Rawan
+  <ItemGroup>
+    <PackageReference Include="QuestPDF" Version="2026.9.2" />
+  </ItemGroup>
+
 </Project>
